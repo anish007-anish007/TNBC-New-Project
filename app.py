@@ -117,7 +117,7 @@ def run_deseq2_analysis(
 
 st.set_page_config(
     page_title="TNBC New Project",
-    page_icon="ðŸ§¬",
+    page_icon="\U0001F9EC",
     layout="wide"
 )
 
@@ -143,7 +143,7 @@ h1, h2, h3 {
 # HEADER
 # --------------------------------------------------
 
-st.title("ðŸ§¬ TNBC New Project")
+st.title("\U0001F9EC TNBC New Project")
 st.subheader("Research Evidence Workspace")
 
 st.write(
