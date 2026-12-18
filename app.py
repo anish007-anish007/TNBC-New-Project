@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import date
 from data_quality import calculate_data_quality
 from uploaded_data import read_uploaded_matrix, read_uploaded_metadata
-
+from geo_reference import validate_geo_dataset
 def run_deseq2_analysis(
     matrix,
     sample_groups,
@@ -905,48 +905,127 @@ with tab2:
             "differential expression."
         )
 
+    
     else:
 
         st.info(
             "No uploaded dataset is available. "
-            "Please upload an expression matrix in the "
-            "01 Dataset Provenance tab to generate data-quality results."
+            "You can inspect the built-in GSE76124 TNBC reference dataset below."
         )
 
-        st.markdown("### GSE31519 reference dataset")
+        st.divider()
 
-        st.write(
-            "The original GSE31519 analysis is retained as a "
-            "separate reference and is not treated as the uploaded dataset."
-        )
+        st.markdown("### GSE76124 TNBC reference dataset")
 
-        if st.button("View GSE31519 reference quality metrics"):
+        try:
+            geo_report = validate_geo_dataset()
 
-            quality = calculate_data_quality()
+            st.success(
+                "GSE76124 reference files loaded and validation checks passed."
+            )
+
+            st.markdown("#### Dataset overview")
+
+            c1, c2, c3 = st.columns(3)
+
+            with c1:
+                st.metric("TNBC samples", "198")
+
+            with c2:
+                st.metric("Expression probes", "54,675")
+
+            with c3:
+                st.metric("Platform", "GPL570")
+
+            st.caption(
+                "RMA-normalised, log2-transformed Affymetrix microarray data."
+            )
+
+            st.markdown("#### Expression quality")
+
+            expression_qc = geo_report["expression_quality"]
 
             c1, c2, c3 = st.columns(3)
 
             with c1:
                 st.metric(
-                    "Reference samples",
-                    f"{quality['samples']:,}"
+                    "Missing values",
+                    expression_qc["missing_expression_values"]
                 )
 
             with c2:
                 st.metric(
-                    "Reference probes",
-                    f"{quality['probes']:,}"
+                    "Duplicate probe IDs",
+                    expression_qc["duplicate_probe_ids"]
                 )
 
             with c3:
                 st.metric(
-                    "Missing expression",
-                    f"{quality['missing_percentage']:.4f}%"
+                    "Infinite values",
+                    expression_qc["infinite_values"]
                 )
 
-            st.caption(
-                "These metrics belong exclusively to the "
-                "GSE31519 reference dataset."
+            st.markdown("#### Probe annotation coverage")
+
+            annotation_qc = geo_report["probe_annotation"]
+
+            for mapping, count in annotation_qc[
+                "mapping_status_counts"
+            ].items():
+                st.write(
+                    f"**{mapping.replace('_', ' ').title()}:** "
+                    f"{count:,} probes"
+                )
+
+            st.markdown("#### TNBC molecular subtypes")
+
+            subtype_counts = geo_report[
+                "tnbc_subtypes"
+            ]["subtype_counts"]
+
+            subtype_df = pd.DataFrame(
+                list(subtype_counts.items()),
+                columns=["TNBC subtype", "Samples"]
+            )
+
+            st.bar_chart(
+                subtype_df.set_index("TNBC subtype")
+            )
+
+            st.markdown("#### Discovery and validation sets")
+
+            study_counts = geo_report[
+                "study_sets"
+            ]["study_set_counts"]
+
+            c1, c2 = st.columns(2)
+
+            with c1:
+                st.metric(
+                    "Discovery TN",
+                    study_counts.get("Discovery TN", 0)
+                )
+
+            with c2:
+                st.metric(
+                    "Validation TN",
+                    study_counts.get("Validation TN", 0)
+                )
+
+            st.warning(
+                "The 114-sample validation set belongs to GSE76124 "
+                "itself. It is not an independent external validation cohort."
+            )
+
+            st.info(
+                "This dataset contains processed microarray expression "
+                "values, not raw RNA-seq counts. It must not be analysed "
+                "using the application's DESeq2 count workflow."
+            )
+
+        except Exception as e:
+            st.error(
+                f"Could not load or validate GSE76124: {e}"
             )
 
 # --------------------------------------------------
