@@ -1569,8 +1569,7 @@ with tab5:
     st.subheader("05 | Evidence Report")
 
     st.write(
-        "Automatically generated research report based on "
-        "the uploaded dataset and available analysis results."
+        "Research report presenting the GSE31519 historical reference findings or results from an uploaded dataset, depending on the selected analysis."
     )
 
     if "uploaded_matrix" in st.session_state:
