@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import pandas as pd
-
+import streamlit as st
 
 # --------------------------------------------------
 # GSE76124 file locations
@@ -37,12 +37,21 @@ def check_geo_files():
 
 
 
+
+@st.cache_data(show_spinner="Loading GSE76124 reference dataset...")
 def load_geo_data():
     """Load GSE76124 expression, metadata, and probe annotation data."""
 
-    check_geo_files()
+    if EXPRESSION_FILE.exists():
+        expression = pd.read_csv(EXPRESSION_FILE)
+    elif (PROJECT_DIR / "GSE76124_expression.csv.gz").exists():
+        expression = pd.read_csv(PROJECT_DIR / "GSE76124_expression.csv.gz")
+    else:
+        expression = pd.read_csv(
+            "https://github.com/anish007-anish007/TNBC-New-Project/releases/download/v1.0/GSE76124_expression.csv.gz",
+            compression="gzip"
+        )
 
-    expression = pd.read_csv(EXPRESSION_FILE)
     metadata = pd.read_csv(METADATA_FILE)
     annotation = pd.read_csv(ANNOTATION_FILE)
 
