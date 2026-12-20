@@ -1271,9 +1271,30 @@ with tab3:
                             key="deseq2_design_confirmed"
                         )
 
+                    try:
+                        wsl_available = (
+                            __import__("platform").system() == "Windows"
+                            and subprocess.run(
+                                ["wsl.exe", "--status"],
+                                capture_output=True,
+                                text=True,
+                                timeout=10
+                            ).returncode == 0
+                        )
+                    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+                        wsl_available = False
+
                     analysis_allowed = (
-                        synthetic_test_mode or design_confirmed
+                        (synthetic_test_mode or design_confirmed)
+                        and wsl_available
                     )
+
+                    if not wsl_available:
+                        st.info(
+                            "DESeq2 execution is unavailable in this deployment "
+                            "because the required Windows WSL environment is not present. "
+                            "Other application features remain available."
+                        )
 
                     if st.button(
                         "Run DESeq2 analysis",
@@ -1321,13 +1342,13 @@ with tab3:
                     # Display results only for the current dataset
                     # and selected comparison.
                     results_match = (
-                    st.session_state.get("deseq2_run_dataset")
-                    == dataset_info.get("filename")
-                    and st.session_state.get("deseq2_run_groups")
-                    == (group_a, group_b)
-                    and st.session_state.get("deseq2_run_fingerprint")
-                    == st.session_state.get("uploaded_matrix_fingerprint")
-                    and "deseq2_results" in st.session_state
+                        st.session_state.get("deseq2_run_dataset")
+                        == dataset_info.get("filename")
+                        and st.session_state.get("deseq2_run_groups")
+                        == (group_a, group_b)
+                        and st.session_state.get("deseq2_run_fingerprint")
+                        == st.session_state.get("uploaded_matrix_fingerprint")
+                        and "deseq2_results" in st.session_state
                     )
 
                     if (
